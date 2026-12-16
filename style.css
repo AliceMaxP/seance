@@ -114,3 +114,5 @@ button{font:inherit;color:inherit;cursor:pointer}
 .rankmedal.gold{color:var(--gold)}
 .foot{font-size:14px;color:var(--muted);text-align:center;margin-top:20px}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+.box .field input{font-family:var(--ui);font-size:17px;letter-spacing:0;text-align:left}

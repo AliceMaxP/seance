@@ -18,8 +18,12 @@
   <section class="scr" id="s-login">
     <span class="kicker">De l'autre côté du droit · Séance</span>
     <h1 class="h-title">Écran enseignant</h1>
-    <p class="lead">Se connecter avec le compte Google autorisé pour ouvrir une séance.</p>
-    <div class="row"><button class="btn" id="login" type="button">Se connecter avec Google</button></div>
+    <p class="lead">Se connecter avec l'identifiant enseignant pour ouvrir une séance.</p>
+    <form id="lform" class="box" style="max-width:460px;display:flex;flex-direction:column;gap:12px">
+      <label class="field"><span>Adresse e-mail</span><input id="lmail" type="email" autocomplete="username" required></label>
+      <label class="field"><span>Mot de passe</span><input id="lpass" type="password" autocomplete="current-password" required></label>
+      <button class="btn" id="login" type="submit">Se connecter</button>
+    </form>
     <p class="err" id="lerr" style="margin-top:12px"></p>
   </section>
 
@@ -127,16 +131,17 @@ let code=null, S=null, Qs=[], qi=-1, qid=null, deadline=0, timer=null, players={
 
 /* ——— Connexion ——— */
 function afterLogin(u){ $("who").textContent=u.email||"compte connecté"; show("s-setup"); }
-$("login").onclick=async()=>{
-  $("lerr").textContent="";
-  try{ afterLogin(await B.signInTeacher()); }
+$("lform").onsubmit=async ev=>{
+  ev.preventDefault(); $("lerr").textContent=""; $("login").disabled=true;
+  try{ afterLogin(await B.signInTeacher($("lmail").value.trim(),$("lpass").value)); $("lpass").value=""; }
   catch(e){
     const c=(e&&e.code)||"";
-    $("lerr").textContent=c.includes("unauthorized-domain")?"Cette adresse de site n'est pas encore autorisée dans Firebase (Authentication → Paramètres → Domaines autorisés)."
-      :c.includes("popup-blocked")?"Le navigateur a bloqué la fenêtre de connexion : l'autoriser, puis recommencer."
-      :c.includes("popup-closed")?"Fenêtre de connexion fermée avant la fin."
+    $("lerr").textContent=/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)?"Adresse ou mot de passe incorrect."
+      :c.includes("too-many-requests")?"Trop d'essais : attendre quelques minutes avant de recommencer."
+      :c.includes("network")?"Pas de connexion à Internet, ou le réseau bloque Firebase."
+      :c.includes("operation-not-allowed")?"La connexion par adresse e-mail n'est pas encore activée dans Firebase."
       :"Connexion impossible ("+(c||e.message||"erreur inconnue")+").";
-  }
+  }finally{ $("login").disabled=false; }
 };
 $("logout").onclick=async e=>{e.preventDefault(); await B.signOut(); show("s-login");};
 (async()=>{ const u=await B.ready(); if(u&&!u.isAnonymous) afterLogin(u); })();
@@ -185,7 +190,7 @@ $("open").onclick=async()=>{
     show("s-lobby");
   }catch(e){
     const msg=String((e&&(e.code||e.message))||e);
-    $("oerr").textContent=/permission/i.test(msg)?"Ce compte Google n'est pas autorisé à ouvrir une séance (vérifier l'adresse dans les règles Firebase).":"Impossible d'ouvrir la salle ("+msg+").";
+    $("oerr").textContent=/permission/i.test(msg)?"Ce compte n'est pas autorisé à ouvrir une séance (vérifier les règles Firebase).":"Impossible d'ouvrir la salle ("+msg+").";
     code=null;
   }finally{ $("open").disabled=!FILE; }
 };
