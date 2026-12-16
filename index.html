@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Séance · De l'autre côté du droit</title>
+<meta name="author" content="Alice MAXENCE">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="essai" id="essai" hidden>Mode essai</div>
+<main class="ph">
+
+  <section class="pv" id="p-join">
+    <p class="pt">Rejoindre la séance</p>
+    <label class="field"><span>Code de la séance</span><input id="jcode" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></label>
+    <label class="field"><span>Pseudonyme</span><input id="jname" maxlength="16" autocomplete="off" autocapitalize="words"></label>
+    <p class="ps" style="font-size:15px">Un pseudonyme suffit : aucun nom, aucune adresse.</p>
+    <p class="err" id="jerr" style="text-align:center"></p>
+    <button class="btn" id="join" type="button">Entrer dans la salle</button>
+  </section>
+
+  <section class="pv" id="p-wait" hidden>
+    <div class="wait"><div class="medal"><img src="img/lapin.jpg" alt=""></div><p class="pt">Vous êtes dans la salle</p><p class="ps"><span id="pwn"></span><br>La partie va commencer<span class="dots"></span></p></div>
+  </section>
+
+  <section class="pv" id="p-q" hidden>
+    <div class="pnum"><span id="pqk"></span><span id="pqt2"></span></div>
+    <div class="pq" id="pqt"></div>
+    <div class="pctx" id="pqc" hidden></div>
+    <div class="pans" id="pans"></div>
+    <p class="err" id="perr" style="text-align:center"></p>
+  </section>
+
+  <section class="pv" id="p-sent" hidden>
+    <div class="wait"><div class="big" id="psuit">♠</div><p class="pt">Réponse enregistrée</p><p class="ps">Les yeux sur l'écran<span class="dots"></span></p></div>
+  </section>
+
+  <section class="pv" id="p-res" hidden>
+    <div class="wait" style="align-items:stretch">
+      <div class="res" id="pres"><div class="rt" id="prt"></div><div class="rp" id="prp"></div></div>
+      <p class="rankline" id="prk"></p>
+      <p class="ps">La suite arrive<span class="dots"></span></p>
+    </div>
+  </section>
+
+  <section class="pv" id="p-end" hidden>
+    <div class="wait"><p class="pnum">Fin de la partie</p><div id="pend"></div><p class="pt" id="pendt"></p><p class="ps" id="pendp"></p></div>
+  </section>
+
+  <section class="pv" id="p-closed" hidden>
+    <div class="wait"><p class="pt">La séance est terminée</p><p class="ps">Merci d'avoir joué.</p></div>
+  </section>
+
+  <p class="foot">De l'autre côté du droit · <span class="sig">Alice MAXENCE</span></p>
+</main>
+<script src="fb.js"></script>
+<script>
+const {B,essai}=window.SEANCE;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const SUITS=["♠","♥","♦","♣"];
+const show=id=>document.querySelectorAll(".pv").forEach(s=>s.hidden=s.id!==id);
+if(essai) $("essai").hidden=false;
+
+const params=new URLSearchParams(location.search);
+let code=params.get("c")||sessionStorage.getItem("seance-code")||"", S=null, me=null, name="";
+let seen=false, state=null, current=null, reveal=null, scores={}, players={}, mine={}, offs=[], tm=null;
+$("jcode").value=code;
+if(code) setTimeout(()=>$("jname").focus(),50);
+
+async function join(){
+  $("jerr").textContent="";
+  const c=$("jcode").value.trim(), n=$("jname").value.trim().replace(/\s+/g," ");
+  if(!/^\d{4}$/.test(c)) return $("jerr").textContent="Le code a 4 chiffres.";
+  if(!n) return $("jerr").textContent="Choisir un pseudonyme.";
+  $("join").disabled=true;
+  try{
+    me=(B.user)||(await B.ready())||(await B.signInStudent()); if(!me) me=await B.signInStudent();
+    const st=await B.get(`sessions/${c}/state`);
+    if(!st) throw "Ce code ne correspond à aucune séance ouverte.";
+    const ps=(await B.get(`sessions/${c}/players`))||{};
+    if(ps[me.uid]){ name=ps[me.uid].name; }
+    else{
+      if(st.phase!=="lobby") throw "La partie a déjà commencé.";
+      if(Object.values(ps).some(p=>(p.name||"").toLowerCase()===n.toLowerCase())) throw "Ce pseudonyme est déjà pris.";
+      await B.set(`sessions/${c}/players/${me.uid}`,{name:n}); name=n;
+    }
+    code=c; S=`sessions/${c}`; sessionStorage.setItem("seance-code",c);
+    listen();
+  }catch(e){ $("jerr").textContent=typeof e==="string"?e:"Impossible d'entrer ("+((e&&(e.code||e.message))||"erreur")+")."; }
+  finally{ $("join").disabled=false; }
+}
+$("join").onclick=join;
+$("jcode").addEventListener("keydown",e=>{if(e.key==="Enter")$("jname").focus();});
+$("jname").addEventListener("keydown",e=>{if(e.key==="Enter")join();});
+
+// Reprise automatique après un rechargement de la page
+(async()=>{
+  if(!code) return;
+  const u=await B.ready(); if(!u) return;
+  const p=await B.get(`sessions/${code}/players/${u.uid}`).catch(()=>null);
+  if(p){ me=u; name=p.name; S=`sessions/${code}`; listen(); }
+})();
+
+function listen(){
+  $("pwn").textContent=`Pseudonyme : ${name}`;
+  offs.push(B.on(`${S}/state`,v=>{state=v; render();}));
+  offs.push(B.on(`${S}/current`,v=>{current=v; render();}));
+  offs.push(B.on(`${S}/reveal`,v=>{reveal=v; render();}));
+  offs.push(B.on(`${S}/scores`,v=>{scores=v||{}; render();}));
+  offs.push(B.on(`${S}/players`,v=>{players=v||{};}));
+}
+let lastQ=null;
+function render(){
+  if(!S) return;
+  if(state===null){ if(seen){ offs.forEach(f=>f()); offs=[]; sessionStorage.removeItem("seance-code"); show("p-closed"); } return; }
+  seen=true;
+  clearInterval(tm);
+  const ph=state.phase;
+  if(ph==="lobby") return show("p-wait");
+  if(ph==="q"){
+    if(!current||current.k-1!==+state.qid.slice(1)) return;
+    if(mine[state.qid]!==undefined){ return show("p-sent"); }
+    if(lastQ!==state.qid){
+      lastQ=state.qid; $("perr").textContent="";
+      $("pqk").textContent=`Question ${current.k} sur ${current.n}`; $("pqt").textContent=current.q; $("pqc").textContent=current.c||""; $("pqc").hidden=!current.c;
+      $("pans").innerHTML=current.a.map((t,i)=>`<button type="button" style="--sc:var(--s${i})" data-i="${i}"><span class="suit">${SUITS[i]}</span><span>${esc(t)}</span></button>`).join("");
+    }
+    const tickq=()=>{ const l=Math.max(0,Math.ceil((state.deadline-B.now())/1000)); $("pqt2").textContent=`· ${l} s`; };
+    tickq(); tm=setInterval(tickq,250);
+    return show("p-q");
+  }
+  if(ph==="reveal"||ph==="board"){
+    if(!reveal||reveal.qid!==state.qid) return;
+    const my=scores[me.uid]||{pts:0,last:0}, a=mine[state.qid];
+    $("pres").className="res "+(my.last?"ok":"ko");
+    $("prt").textContent=a===undefined?"Pas de réponse":my.last?"Bonne réponse":"Raté";
+    $("prp").textContent=my.last?`+ ${my.last} points`:"+ 0 point";
+    const rk=rank();
+    $("prk").innerHTML=`Vous êtes <strong>${rk}${rk===1?"er":"e"}</strong> sur ${Object.keys(scores).length} · ${my.pts} points`;
+    return show("p-res");
+  }
+  if(ph==="end"){
+    const rk=rank(), my=scores[me.uid]||{pts:0,good:0};
+    $("pend").innerHTML=`<span class="rankmedal${rk===1?" gold":""}">${rk<=3?["I","II","III"][rk-1]:rk}</span>`;
+    $("pendt").textContent=rk===1?"Vous gagnez la partie !":`${rk}e sur ${Object.keys(scores).length}`;
+    $("pendp").textContent=`${my.pts} points · ${my.good} bonne${my.good>1?"s":""} réponse${my.good>1?"s":""} sur ${state.n}`;
+    sessionStorage.removeItem("seance-code");
+    return show("p-end");
+  }
+}
+const rank=()=>{ const mp=(scores[me.uid]||{pts:0}).pts; return 1+Object.values(scores).filter(s=>s.pts>mp).length; };
+$("pans").onclick=async e=>{
+  const b=e.target.closest("button"); if(!b||!state||state.phase!=="q") return;
+  const i=+b.dataset.i, q=state.qid; if(mine[q]!==undefined) return;
+  mine[q]=i; $("psuit").textContent=SUITS[i]; $("psuit").style.color=`var(--s${i})`; show("p-sent");
+  try{ await B.set(`${S}/answers/${q}/${me.uid}`,{i,t:B.TS}); }
+  catch(err){ delete mine[q]; $("perr").textContent="Trop tard : la question est fermée."; render(); }
+};
+</script>
+</body>
+</html>

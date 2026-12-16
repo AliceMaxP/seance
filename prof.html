@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Séance · écran enseignant · Alice MAXENCE</title>
+<meta name="author" content="Alice MAXENCE">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="essai" id="essai" hidden>Mode essai : fausse base, rien ne part sur Internet</div>
+<div class="screen">
+
+  <!-- Connexion -->
+  <section class="scr" id="s-login">
+    <span class="kicker">De l'autre côté du droit · Séance</span>
+    <h1 class="h-title">Écran enseignant</h1>
+    <p class="lead">Se connecter avec le compte Google autorisé pour ouvrir une séance.</p>
+    <div class="row"><button class="btn" id="login" type="button">Se connecter avec Google</button></div>
+    <p class="err" id="lerr" style="margin-top:12px"></p>
+  </section>
+
+  <!-- Préparation -->
+  <section class="scr" id="s-setup" hidden>
+    <div class="row" style="justify-content:space-between">
+      <span class="kicker">Préparer la séance</span>
+      <span class="note"><span id="who"></span> · <a href="#" id="logout">se déconnecter</a></span>
+    </div>
+    <h1 class="h-title">Quelles questions pour cette séance ?</h1>
+    <div class="setup">
+      <div class="box">
+        <h3>Fichier de séance</h3>
+        <label class="drop" id="drop"><input type="file" id="file" accept=".json,application/json" hidden>
+          <strong>Déposer le fichier de séance</strong>
+          <span class="note">Le fichier fabriqué par l'outil avec « Préparer une séance » (.json)</span></label>
+        <p class="loaded" id="loaded" hidden></p>
+        <p class="err" id="ferr"></p>
+        <button class="btn ghost" id="demo" type="button">Ou : partie d'essai (6 questions d'exemple)</button>
+      </div>
+      <div class="box">
+        <h3>Temps par question</h3>
+        <div class="seg" id="segT"><button type="button" data-t="10">10 s</button><button type="button" class="on" data-t="20">20 s</button><button type="button" data-t="30">30 s</button><button type="button" data-t="45">45 s</button></div>
+        <h3 style="margin-top:16px">Ordre des questions</h3>
+        <div class="seg" id="segO"><button type="button" class="on" data-o="0">Celui du fichier</button><button type="button" data-o="1">Au hasard</button></div>
+      </div>
+    </div>
+    <div class="row" style="justify-content:flex-end;margin-top:auto;padding-top:14px"><button class="btn" id="open" type="button" disabled>Ouvrir la salle →</button></div>
+    <p class="err" id="oerr" style="text-align:right"></p>
+  </section>
+
+  <!-- Salle d'attente -->
+  <section class="scr" id="s-lobby" hidden>
+    <span class="kicker">La salle est ouverte</span>
+    <div class="lobby">
+      <div class="qr" id="qr" aria-label="QR code de la séance"></div>
+      <div>
+        <div class="how">Scanner le QR code, ou ouvrir l'adresse et taper le code :</div>
+        <div class="url" id="url"></div>
+        <div class="code" id="code" style="margin-top:8px">0000</div>
+        <div class="row" style="margin-top:16px;gap:16px">
+          <div class="medal"><img src="img/lapin.jpg" alt=""></div>
+          <div><div class="h-title" style="font-size:clamp(22px,2.8vw,34px);margin:0"><span id="nb">0</span> <span id="nbl">joueur</span> dans la salle</div>
+          <div class="how" style="margin:0">En attente des autres joueurs.</div></div>
+        </div>
+        <div class="players" id="players"></div>
+      </div>
+    </div>
+    <div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn ghost" id="cancel" type="button">Fermer la salle</button><button class="btn" id="start" type="button" disabled>Lancer la partie →</button></div>
+  </section>
+
+  <!-- Question -->
+  <section class="scr" id="s-q" hidden>
+    <div class="qhead">
+      <span class="kicker" id="qk"></span>
+      <span class="answered" id="qa"></span>
+      <div class="timer"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="var(--rule)" stroke-width="2"/><circle id="tc" cx="18" cy="18" r="16" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-dasharray="100.5" stroke-dashoffset="0"/></svg><span id="tn"></span></div>
+    </div>
+    <div class="qtext" id="qt"></div>
+    <div class="qctx" id="qc" hidden></div>
+    <div class="answers" id="qans"></div>
+    <div class="expl" id="qex" hidden></div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="qnext" type="button">Montrer la réponse</button></div>
+  </section>
+
+  <!-- Classement -->
+  <section class="scr" id="s-board" hidden>
+    <span class="kicker" id="bk"></span>
+    <h2 class="h-title">Classement</h2>
+    <ol class="board" id="board"></ol>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="bnext" type="button">Question suivante →</button></div>
+  </section>
+
+  <!-- Podium -->
+  <section class="scr" id="s-podium" hidden>
+    <div class="row" style="justify-content:space-between;align-items:flex-start">
+      <div><span class="kicker">Fin de la partie</span><h2 class="h-title">Le podium</h2></div>
+      <div class="medal"><img src="img/cartes.jpg" alt="" style="object-position:50% 12%"></div>
+    </div>
+    <div class="podium" id="podium"></div>
+    <div class="row" style="justify-content:space-between;margin-top:14px"><span class="answered" id="avg"></span><button class="btn" id="close" type="button">Terminer la séance</button></div>
+  </section>
+
+</div>
+<script src="fb.js"></script>
+<script>
+const {B,essai,qr}=window.SEANCE;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const SUITS=["♠","♥","♦","♣"];
+const show=id=>document.querySelectorAll(".scr").forEach(s=>s.hidden=s.id!==id);
+if(essai){$("essai").hidden=false;}
+
+const DEMO={titre:"Partie d'essai",questions:[
+ {q:"Quel article de la DDHC pose la présomption d'innocence ?",a:["Article 6","Article 8","Article 9","Article 16"],g:2,x:"Art. 9 DDHC : « Tout homme étant présumé innocent jusqu'à ce qu'il ait été déclaré coupable… »"},
+ {q:"Que signifie le sigle PFRLR ?",a:["Principes fondamentaux reconnus par les lois de la République","Principes fondateurs reconnus par la loi républicaine","Principes fondamentaux rattachés aux libertés républicaines","Préambule fondamental relatif aux lois de la République"],g:0,x:"Visés par l'alinéa 1er du Préambule de 1946, sans être énumérés : le Conseil les « découvre »."},
+ {q:"Quelle décision reconnaît la liberté d'association comme PFRLR ?",a:["73-51 DC, Taxation d'office","71-44 DC, Liberté d'association","81-132 DC, Nationalisations","2008-564 DC, OGM"],g:1,x:"Cons. const. 16 juillet 1971, Liberté d'association, n° 71-44 DC : premier PFRLR, naissance du bloc."},
+ {q:"Quel alinéa du Préambule de 1946 garantit le droit de grève ?",a:["Alinéa 5","Alinéa 7","Alinéa 8","Alinéa 11"],g:1,x:"Al. 7 : « Le droit de grève s'exerce dans le cadre des lois qui le réglementent. »"},
+ {q:"Selon l'article 66 de la Constitution, qui est gardien de la liberté individuelle ?",a:["Le Conseil d'État","Le Défenseur des droits","Le Conseil constitutionnel","L'autorité judiciaire"],g:3,x:"Art. 66 : « Nul ne peut être arbitrairement détenu. L'autorité judiciaire, gardienne de la liberté individuelle… »"},
+ {q:"Que signifie le sigle PPNNT ?",a:["Principes politiques nécessaires à notre temps","Principes particulièrement nécessaires à notre temps","Principes particulièrement nouveaux de notre temps","Principes publics nationaux de notre temps"],g:1,x:"Annoncés par l'alinéa 2 du Préambule de 1946 et énumérés aux alinéas 3 à 18."}
+]};
+
+let FILE=null, T=20, RANDOM=false;
+let code=null, S=null, Qs=[], qi=-1, qid=null, deadline=0, timer=null, players={}, scores={}, answers={}, offs=[], revealing=false;
+
+/* ——— Connexion ——— */
+function afterLogin(u){ $("who").textContent=u.email||"compte connecté"; show("s-setup"); }
+$("login").onclick=async()=>{
+  $("lerr").textContent="";
+  try{ afterLogin(await B.signInTeacher()); }
+  catch(e){
+    const c=(e&&e.code)||"";
+    $("lerr").textContent=c.includes("unauthorized-domain")?"Cette adresse de site n'est pas encore autorisée dans Firebase (Authentication → Paramètres → Domaines autorisés)."
+      :c.includes("popup-blocked")?"Le navigateur a bloqué la fenêtre de connexion : l'autoriser, puis recommencer."
+      :c.includes("popup-closed")?"Fenêtre de connexion fermée avant la fin."
+      :"Connexion impossible ("+(c||e.message||"erreur inconnue")+").";
+  }
+};
+$("logout").onclick=async e=>{e.preventDefault(); await B.signOut(); show("s-login");};
+(async()=>{ const u=await B.ready(); if(u&&!u.isAnonymous) afterLogin(u); })();
+
+/* ——— Fichier de séance ——— */
+function check(d){
+  if(!d||!Array.isArray(d.questions)||!d.questions.length) throw "Ce fichier ne contient pas de questions.";
+  d.questions.forEach((q,i)=>{
+    if(typeof q.q!=="string"||!Array.isArray(q.a)||q.a.length<2||q.a.length>4||!(q.g>=0&&q.g<q.a.length)) throw `Question ${i+1} mal formée.`;
+  });
+  return d;
+}
+function useFile(d){
+  FILE=d; $("loaded").hidden=false; $("loaded").innerHTML=`<strong>${esc(d.titre||"Séance")}</strong> · ${d.questions.length} question${d.questions.length>1?"s":""}`;
+  $("ferr").textContent=""; $("open").disabled=false;
+}
+async function readFile(f){
+  try{ useFile(check(JSON.parse(await f.text()))); }
+  catch(e){ FILE=null; $("open").disabled=true; $("loaded").hidden=true; $("ferr").textContent=typeof e==="string"?e:"Fichier illisible : déposer le fichier .json fabriqué par l'outil."; }
+}
+$("file").onchange=e=>e.target.files[0]&&readFile(e.target.files[0]);
+const drop=$("drop");
+["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over");}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over");}));
+drop.addEventListener("drop",e=>e.dataTransfer.files[0]&&readFile(e.dataTransfer.files[0]));
+$("demo").onclick=()=>useFile(DEMO);
+const seg=(id,fn)=>$(id).onclick=e=>{const b=e.target.closest("button");if(!b)return;[...$(id).children].forEach(x=>x.classList.toggle("on",x===b));fn(b);};
+seg("segT",b=>T=+b.dataset.t); seg("segO",b=>RANDOM=b.dataset.o==="1");
+
+/* ——— Salle ——— */
+const stop=()=>{offs.forEach(f=>{try{f();}catch(e){}}); offs=[]; clearInterval(timer);};
+$("open").onclick=async()=>{
+  $("oerr").textContent=""; $("open").disabled=true;
+  try{
+    Qs=FILE.questions.map(q=>({...q}));
+    if(RANDOM) Qs.sort(()=>Math.random()-.5);
+    for(let k=0;k<20;k++){ const c=String(1000+Math.floor(Math.random()*9000)); if(await B.get(`sessions/${c}/state`)===null){code=c;break;} }
+    if(!code) throw new Error("code");
+    S=`sessions/${code}`;
+    await B.set(S,{owner:B.user.uid,createdAt:B.TS,state:{phase:"lobby",n:Qs.length,T}});
+    const base=location.href.split("#")[0].split("?")[0].replace(/prof\.html$/,"");
+    const link=`${base}?c=${code}${essai?"&essai=1":""}`;
+    $("qr").innerHTML=qr(link); $("url").textContent=base.replace(/^https?:\/\//,""); $("code").textContent=code;
+    players={}; $("players").innerHTML="";
+    offs.push(B.on(`${S}/players`,v=>{players=v||{}; renderPlayers();}));
+    show("s-lobby");
+  }catch(e){
+    const msg=String((e&&(e.code||e.message))||e);
+    $("oerr").textContent=/permission/i.test(msg)?"Ce compte Google n'est pas autorisé à ouvrir une séance (vérifier l'adresse dans les règles Firebase).":"Impossible d'ouvrir la salle ("+msg+").";
+    code=null;
+  }finally{ $("open").disabled=!FILE; }
+};
+function renderPlayers(){
+  const list=Object.entries(players); const n=list.length;
+  $("nb").textContent=n; $("nbl").textContent=n>1?"joueurs":"joueur"; $("start").disabled=!n;
+  const box=$("players"); const have=new Set([...box.children].map(c=>c.dataset.u));
+  list.forEach(([u,p])=>{ if(!have.has(u)) box.insertAdjacentHTML("beforeend",`<span class="pl" data-u="${esc(u)}">${esc(p.name)}</span>`); });
+}
+$("cancel").onclick=async()=>{ stop(); if(S) await B.remove(S); code=S=null; show("s-setup"); };
+
+/* ——— Partie ——— */
+$("start").onclick=async()=>{
+  const up={}; scores={};
+  Object.keys(players).forEach(u=>{scores[u]={pts:0,good:0,last:0}; up[`${S}/scores/${u}`]=scores[u];});
+  await B.update(up); qi=-1; nextQ();
+};
+async function nextQ(){
+  qi++; if(qi>=Qs.length) return podium();
+  const Q=Qs[qi]; qid="q"+qi; answers={}; revealing=false;
+  deadline=B.now()+T*1000;
+  await B.update({
+    [`${S}/current`]:{k:qi+1,n:Qs.length,q:Q.q,c:Q.c||"",a:Q.a},
+    [`${S}/reveal`]:null,
+    [`${S}/state`]:{phase:"q",qid,n:Qs.length,T,deadline}
+  });
+  $("qk").textContent=`Question ${qi+1} sur ${Qs.length}`; $("qt").textContent=Q.q; $("qc").textContent=Q.c||""; $("qc").hidden=!Q.c; $("qex").hidden=true;
+  $("qans").className="answers";
+  $("qans").innerHTML=Q.a.map((t,i)=>`<div class="ans" style="--sc:var(--s${i})"><span class="suit">${SUITS[i]}</span><span>${esc(t)}</span><span class="n" id="n${i}">0</span><span class="bar" id="b${i}"></span></div>`).join("");
+  $("qnext").textContent="Montrer la réponse"; $("qnext").onclick=reveal;
+  show("s-q"); updAnswered();
+  const off=B.on(`${S}/answers/${qid}`,v=>{answers=v||{}; updAnswered();
+    if(Object.keys(answers).length>=Object.keys(players).length && !revealing) setTimeout(reveal,600);});
+  offs.push(off);
+  clearInterval(timer); tick(); timer=setInterval(()=>{ if(tick()<=0){ clearInterval(timer); setTimeout(reveal,800); } },250);
+}
+function tick(){
+  const left=Math.max(0,Math.ceil((deadline-B.now())/1000));
+  $("tn").textContent=left; $("tc").setAttribute("stroke-dashoffset",(100.5*(1-left/T)).toFixed(1)); return left;
+}
+function updAnswered(){ const n=Object.keys(answers).length, p=Object.keys(players).length; $("qa").textContent=`${n} réponse${n>1?"s":""} sur ${p}`; }
+// Points : jusqu'à 1 000 pour une bonne réponse immédiate, 500 au dernier moment
+const points=t=>{ const frac=Math.min(1,Math.max(0,(deadline-t)/(T*1000))); return Math.round(500+500*frac); };
+async function reveal(){
+  if(revealing) return; revealing=true; clearInterval(timer);
+  // dernière lecture des réponses, pour n'oublier personne
+  answers=(await B.get(`${S}/answers/${qid}`))||answers;
+  const Q=Qs[qi], cnt=[0,0,0,0], up={};
+  Object.keys(players).forEach(u=>{
+    const a=answers[u], s=scores[u]||(scores[u]={pts:0,good:0,last:0}); let g=0;
+    if(a&&a.i>=0&&a.i<4){ cnt[a.i]++; if(a.i===Q.g&&a.t<=deadline+1500){ g=points(a.t); s.good++; } }
+    s.pts+=g; s.last=g; up[`${S}/scores/${u}`]=s;
+  });
+  up[`${S}/reveal`]={qid,g:Q.g,x:Q.x||"",c:cnt};
+  up[`${S}/state/phase`]="reveal";
+  await B.update(up);
+  const tot=Math.max(1,Object.keys(players).length);
+  $("qans").classList.add("reveal");
+  [...$("qans").children].forEach((el,i)=>{ if(i===Q.g) el.classList.add("good"); $("n"+i).textContent=cnt[i]; $("b"+i).style.width=(cnt[i]/tot*100)+"%"; });
+  if(Q.x){$("qex").textContent=Q.x; $("qex").hidden=false;}
+  $("qnext").textContent=qi+1<Qs.length?"Voir le classement →":"Voir le podium →";
+  $("qnext").onclick=()=>qi+1<Qs.length?board():podium();
+}
+const ranking=()=>Object.entries(scores).map(([u,s])=>({u,n:(players[u]||{}).name||"?",...s})).sort((a,b)=>b.pts-a.pts);
+async function board(){
+  await B.set(`${S}/state/phase`,"board");
+  $("bk").textContent=`Après la question ${qi+1} sur ${Qs.length}`;
+  $("board").innerHTML=ranking().slice(0,5).map((p,i)=>`<li><span class="rk">${i+1}</span><span>${esc(p.n)}</span>${p.last?`<span class="gain">+${p.last}</span>`:""}<span class="pts">${p.pts}</span></li>`).join("");
+  $("bnext").onclick=nextQ; show("s-board");
+}
+async function podium(){
+  await B.set(`${S}/state/phase`,"end");
+  const r=ranking(), order=[1,0,2];
+  $("podium").innerHTML=order.filter(i=>r[i]).map(i=>`<div class="step p${i+1}"><div class="who">${esc(r[i].n)}</div><div class="pts">${r[i].pts} points</div><div class="blk">${["I","II","III"][i]}</div></div>`).join("");
+  const np=Math.max(1,r.length); const avg=Math.round(r.reduce((s,p)=>s+p.good,0)/np/Qs.length*100);
+  $("avg").textContent=`Taux de bonnes réponses de la salle : ${avg} %`;
+  show("s-podium");
+}
+$("close").onclick=async()=>{ stop(); if(S) await B.remove(S); code=S=null; show("s-setup"); };
+window.addEventListener("beforeunload",e=>{ if(S){ e.preventDefault(); e.returnValue=""; } });
+</script>
+<!-- Alice MAXENCE · De l'autre côté du droit · gravures de John Tenniel (1865), domaine public -->
+</body>
+</html>
