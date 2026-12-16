@@ -36,7 +36,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .lead{font-style:italic;color:var(--muted);font-size:clamp(17px,1.8vw,21px);margin:0 0 14px;max-width:60ch}
 .box{border:1px solid var(--rule);border-radius:3px;padding:14px 16px;background:rgba(255,255,255,.5)}
 .box h3{font-family:var(--caps);font-weight:400;letter-spacing:.1em;font-size:17px;margin:0 0 8px;color:var(--muted)}
-.drop{border:1.5px dashed var(--rule);border-radius:3px;padding:24px;text-align:center;cursor:pointer;background:rgba(255,255,255,.4)}
+.drop{display:block;margin-bottom:12px;border:1.5px dashed var(--rule);border-radius:3px;padding:24px;text-align:center;cursor:pointer;background:rgba(255,255,255,.4)}
 .drop.over,.drop:hover{border-color:var(--ink)}
 .drop strong{font-family:var(--display);font-weight:400;font-size:24px;display:block}
 .loaded{font-size:19px}
